@@ -30,7 +30,9 @@ def normalize_quotes(quotes: pd.DataFrame) -> pd.DataFrame:
     if missing:
         raise ValueError(f"行情数据缺少字段: {sorted(missing)}")
     df = quotes.copy()
-    if "dominant_symbol" in df.columns:
+    if "dominant_id" in df.columns:
+        df["symbol"] = df["dominant_id"]
+    elif "dominant_symbol" in df.columns:
         df["symbol"] = df["dominant_symbol"]
     elif "symbol" not in df.columns:
         raise ValueError("行情数据必须包含 dominant_symbol 或 symbol")
@@ -57,9 +59,8 @@ def load_real_quotes(
     panda_data.init_token(username=_get_env("PANDA_DATA_USERNAME"), password=_get_env("PANDA_DATA_PASSWORD"))
     symbol_map = build_dominant_symbol_map(future_detail)
     underlyings = symbols or sorted(symbol_map)
-    dominant = [symbol_map[symbol] for symbol in underlyings]
     raw = pd.DataFrame(
-        panda_data.get_future_daily_post(symbol=dominant, start_date=start_date, end_date=end_date)
+        panda_data.get_future_daily_post(underlying_symbol=underlyings, start_date=start_date, end_date=end_date)
     )
     if raw.empty:
         raise ValueError("PandaData 未返回后复权主连行情")
